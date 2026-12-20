@@ -37,7 +37,7 @@
 
 ## ⬇️ Download & Quick Start (For Users)
 
-1. Go to [**Releases**](https://github.com/mh-mahim/tenda-f6-manager/releases/latest) and download **`Tenda-F6-Manager-v1.0.0.apk`**.
+1. Go to [**Releases**](https://github.com/mh-mahim/tenda-f6-manager/releases/latest) and download **`Tenda-F6-Manager-v1.0.1.apk`**.
 2. Connect your phone to your **Tenda F6 Wi-Fi**.
 3. Open the APK and allow **Install unknown apps** if Android asks.
 4. Launch the app — it **auto-detects your router IP**, checks whether it's locked or freshly factory-reset, and connects securely!

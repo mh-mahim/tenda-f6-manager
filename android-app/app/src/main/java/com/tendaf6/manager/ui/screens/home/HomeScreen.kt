@@ -209,7 +209,7 @@ fun HomeScreen(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 112.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 136.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         // Stitch Top Header
@@ -544,37 +544,36 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         PastelBentoActionCard(
-                            title = "Fair Mode",
-                            subtitle = "Limit other devices with 1 tap",
-                            footer = if (fairModeActive) "Active • On" else "Active • Off",
-                            icon = Icons.Outlined.Balance,
-                            containerColor = pastels.peachCream,
+                            title = "Connected Devices",
+                            subtitle = if (topDevice != null) {
+                                "$onlineCount active • Top: ${topDevice.displayName}"
+                            } else {
+                                "$onlineCount active right now"
+                            },
+                            footer = "Manage",
+                            icon = Icons.Outlined.Devices,
+                            containerColor = pastels.mintAqua,
                             contentColor = pastels.onPastel,
                             mutedColor = pastels.onPastelMuted,
                             modifier = Modifier.weight(1f).fillMaxHeight(),
-                            onClick = {
-                                if (isActionBusy) return@PastelBentoActionCard
-                                scope.launch {
-                                    isActionBusy = true
-                                    if (fairModeActive) {
-                                        runCatching { app.repository.applyUnlimitedMode() }
-                                            .onSuccess {
-                                                fairModeActive = false
-                                                onShowMessage("Restored unlimited speed.")
-                                            }
-                                            .onFailure { onShowMessage(it.message ?: "Failed.") }
-                                    } else {
-                                        runCatching { app.repository.applyFairMode() }
-                                            .onSuccess {
-                                                fairModeActive = it > 0
-                                                onShowMessage("Fair Mode applied to $it device(s).")
-                                            }
-                                            .onFailure { onShowMessage(it.message ?: "Failed.") }
-                                    }
-                                    isActionBusy = false
-                                }
-                            },
+                            onClick = onNavigateToDevices,
                         )
+                        PastelBentoActionCard(
+                            title = "Wi-Fi Setup",
+                            subtitle = "$currentSsid • $secShort",
+                            footer = "Edit",
+                            icon = Icons.Outlined.Wifi,
+                            containerColor = pastels.lavender,
+                            contentColor = pastels.onPastel,
+                            mutedColor = pastels.onPastelMuted,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            onClick = onOpenWifiSetup,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         PastelBentoActionCard(
                             title = "Guest Wi-Fi",
                             subtitle = "Isolated 2.4GHz network for visitors",
@@ -605,36 +604,37 @@ fun HomeScreen(
                                 }
                             },
                         )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
                         PastelBentoActionCard(
-                            title = "Connected Devices",
-                            subtitle = if (topDevice != null) {
-                                "$onlineCount active • ${topDevice.displayName} top (${TendaSerializers.formatSpeedKbps(topDevice.downSpeedKbps + topDevice.upSpeedKbps)})"
-                            } else {
-                                "$onlineCount active right now"
+                            title = "Fair Mode",
+                            subtitle = "Limit other devices with 1 tap",
+                            footer = if (fairModeActive) "Active" else "Off",
+                            icon = Icons.Outlined.Balance,
+                            containerColor = pastels.peachCream,
+                            contentColor = pastels.onPastel,
+                            mutedColor = pastels.onPastelMuted,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            onClick = {
+                                if (isActionBusy) return@PastelBentoActionCard
+                                scope.launch {
+                                    isActionBusy = true
+                                    if (fairModeActive) {
+                                        runCatching { app.repository.applyUnlimitedMode() }
+                                            .onSuccess {
+                                                fairModeActive = false
+                                                onShowMessage("Restored unlimited speed.")
+                                            }
+                                            .onFailure { onShowMessage(it.message ?: "Failed.") }
+                                    } else {
+                                        runCatching { app.repository.applyFairMode() }
+                                            .onSuccess {
+                                                fairModeActive = it > 0
+                                                onShowMessage("Fair Mode applied to $it device(s).")
+                                            }
+                                            .onFailure { onShowMessage(it.message ?: "Failed.") }
+                                    }
+                                    isActionBusy = false
+                                }
                             },
-                            footer = "Manage",
-                            icon = Icons.Outlined.Devices,
-                            containerColor = pastels.mintAqua,
-                            contentColor = pastels.onPastel,
-                            mutedColor = pastels.onPastelMuted,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                            onClick = onNavigateToDevices,
-                        )
-                        PastelBentoActionCard(
-                            title = "Wi-Fi Setup",
-                            subtitle = "$currentSsid • $secShort",
-                            footer = "Edit",
-                            icon = Icons.Outlined.Wifi,
-                            containerColor = pastels.lavender,
-                            contentColor = pastels.onPastel,
-                            mutedColor = pastels.onPastelMuted,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                            onClick = onOpenWifiSetup,
                         )
                     }
                 }

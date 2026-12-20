@@ -213,7 +213,7 @@ fun AutomationScreen(
             else -> LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 112.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 136.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // Card 1: Unknown Device Alerts (Soft Lavender)

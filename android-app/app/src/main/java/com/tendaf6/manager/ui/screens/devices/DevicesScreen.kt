@@ -232,12 +232,17 @@ fun DevicesScreen(
     val limitedCount = onlineList.count { it.isLimited }
     val isWhitelistMode = qos?.macFilter?.curFilterMode == "pass"
 
-    val totalTraffic = onlineList.sumOf { it.downSpeedKbps + it.upSpeedKbps }
-    val topDevice = onlineList.maxByOrNull { it.downSpeedKbps + it.upSpeedKbps }
-    val topSpeed = topDevice?.let { it.downSpeedKbps + it.upSpeedKbps } ?: 0.0
-    val topShare = if (totalTraffic > 0.5) (topSpeed / totalTraffic).toFloat().coerceIn(0.08f, 1f) else 0f
+    val localIp = qos?.localhost?.localhost.orEmpty()
+    val localMac = TendaSerializers.normalizeMac(qos?.localhost?.localhostMAC.orEmpty())
+    val heavyThresholdKbps = 100.0
+    val topActiveMac = remember(onlineList) {
+        onlineList
+            .maxByOrNull { it.downSpeedKbps + it.upSpeedKbps }
+            ?.takeIf { (it.downSpeedKbps + it.upSpeedKbps) >= 20.0 }
+            ?.macUpper
+    }
 
-    val filteredOnline = remember(onlineList, knownByMac, search, filter) {
+    val filteredOnline = remember(onlineList, knownByMac, search, filter, localIp, localMac) {
         val q = search.trim().lowercase()
         onlineList.filter { dev ->
             val known = knownByMac[dev.macUpper]
@@ -253,7 +258,13 @@ fun DevicesScreen(
                 DeviceFilter.BLOCKED -> false
             }
             matchesSearch && matchesFilter
-        }
+        }.sortedWith(
+            compareByDescending<OnlineDeviceDto> {
+                (localIp.isNotBlank() && it.qosListIP == localIp) ||
+                    (localMac.isNotBlank() && it.macUpper == localMac)
+            }.thenByDescending { it.downSpeedKbps + it.upSpeedKbps }
+                .thenBy { it.displayName.lowercase() }
+        )
     }
 
     val avatarColors = listOf(pastels.peachCream, pastels.lavender, pastels.mintAqua, pastels.blushPink)
@@ -261,7 +272,7 @@ fun DevicesScreen(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 112.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 136.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Stitch Header
@@ -308,48 +319,6 @@ fun DevicesScreen(
             item { BannerAlert("Whitelist mode is active in MAC Filter. Individual device blocking is hidden.") }
         }
         errorMsg?.let { item { BannerAlert(it, isError = true) } }
-
-        // Stitch Top Bandwidth User Highlight Card (Soft Blush Pink)
-        if (topDevice != null && topSpeed > 0.5) {
-            item {
-                Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    color = pastels.blushPink,
-                    contentColor = pastels.onPastel,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("Top Bandwidth User", style = MaterialTheme.typography.labelMedium, color = pastels.onPastelMuted)
-                            Icon(Icons.Outlined.Bolt, contentDescription = null, tint = pastels.onPastel, modifier = Modifier.size(18.dp))
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                            Text(topDevice.displayName, style = MaterialTheme.typography.headlineMedium, color = pastels.onPastel)
-                            Text(
-                                TendaSerializers.formatSpeedKbps(topSpeed),
-                                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                color = pastels.onPastel,
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainer),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(topShare)
-                                    .height(8.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.onSurface),
-                            )
-                        }
-                    }
-                }
-            }
-        }
 
         // Stitch Horizontal Filter Pills
         item {
@@ -403,10 +372,15 @@ fun DevicesScreen(
                 item { EmptyDevicesCard("No devices in this category") }
             } else {
                 itemsIndexed(filteredOnline, key = { _, d -> d.macUpper }) { idx, dev ->
-                    val isLocal = dev.qosListIP == qos?.localhost?.localhost
+                    val isLocal = (localIp.isNotBlank() && dev.qosListIP == localIp) ||
+                        (localMac.isNotBlank() && dev.macUpper == localMac)
+                    val speedTotal = dev.downSpeedKbps + dev.upSpeedKbps
+                    val isHeavyUser = speedTotal >= heavyThresholdKbps || (dev.macUpper == topActiveMac && speedTotal >= 20.0)
                     val known = knownByMac[dev.macUpper]
                     val avatarColor = avatarColors[idx % avatarColors.size]
-                    StitchDeviceRowCard(dev, known, isLocal, avatarColor) { selectedDevice = dev }
+                    Box(modifier = Modifier.animateItem()) {
+                        StitchDeviceRowCard(dev, known, isLocal, isHeavyUser, avatarColor) { selectedDevice = dev }
+                    }
                 }
             }
         }
@@ -432,6 +406,7 @@ private fun StitchDeviceRowCard(
     device: OnlineDeviceDto,
     known: KnownDeviceEntity?,
     isLocal: Boolean,
+    isHeavyUser: Boolean,
     avatarBg: Color,
     onClick: () -> Unit,
 ) {
@@ -474,9 +449,13 @@ private fun StitchDeviceRowCard(
                         )
                         when {
                             isLocal -> StatusPill("This Device", pastels.lavender, pastels.onPastel)
+                            isHeavyUser -> StatusPill("Heavy bandwidth", pastels.coral, pastels.onPastel)
                             known?.isVip == true -> StatusPill("VIP", pastels.peachCream, pastels.onPastel)
                             known?.isTrusted != true -> StatusPill("New", pastels.blushPink, pastels.onPastel)
                         }
+                    }
+                    if (isLocal && isHeavyUser) {
+                        StatusPill("Heavy bandwidth", pastels.coral, pastels.onPastel)
                     }
                     Text(
                         text = if (device.downSpeedKbps < 0.5 && !device.isLimited) {

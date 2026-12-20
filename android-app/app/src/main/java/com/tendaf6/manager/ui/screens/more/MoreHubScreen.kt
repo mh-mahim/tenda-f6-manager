@@ -94,13 +94,13 @@ fun MoreHubScreen(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 112.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 136.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item {
             Column {
                 Text("Settings", style = MaterialTheme.typography.headlineMedium)
-                Text("Every option opens its own clean page", style = MaterialTheme.typography.bodySmall, color = pastels.slateLabel)
+                Text("Router settings & preferences", style = MaterialTheme.typography.bodySmall, color = pastels.slateLabel)
             }
         }
 
