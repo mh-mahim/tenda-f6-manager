@@ -89,12 +89,16 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tendaf6.manager.automation.NotificationHelper
 import com.tendaf6.manager.data.AppSettings
+import com.tendaf6.manager.engine.AppUpdateChecker
+import com.tendaf6.manager.engine.UPDATE_CHECK_INTERVAL_MS
 import com.tendaf6.manager.ui.screens.automation.AutomationScreen
 import com.tendaf6.manager.ui.screens.devices.DevicesScreen
 import com.tendaf6.manager.ui.screens.home.HomeScreen
 import com.tendaf6.manager.ui.screens.home.NetworkTrafficScreen
+import com.tendaf6.manager.ui.screens.more.AboutAppScreen
 import com.tendaf6.manager.ui.screens.more.AdminPasswordOnlyScreen
 import com.tendaf6.manager.ui.screens.more.AppSettingsScreen
+import com.tendaf6.manager.ui.screens.more.AppUpdateScreen
 import com.tendaf6.manager.ui.screens.more.BackupFirmwareOnlyScreen
 import com.tendaf6.manager.ui.screens.more.DdnsOnlyScreen
 import com.tendaf6.manager.ui.screens.more.DmzOnlyScreen
@@ -179,6 +183,30 @@ private fun TendaF6Root(app: TendaF6App, settings: AppSettings) {
 
     val linkState by app.wifiGuard.linkState.collectAsState()
     val connectivity by app.repository.connectivity.collectAsState()
+    val hasUpdateAvailable = settings.latestReleaseTag.isNotBlank() &&
+        AppUpdateChecker.isNewerVersion(settings.latestReleaseTag, BuildConfig.VERSION_NAME)
+
+    // Silent 7-day GitHub release check (independent of router connection)
+    LaunchedEffect(Unit) {
+        val current = app.preferences.getSettings()
+        val now = System.currentTimeMillis()
+        if (now - current.lastUpdateCheckMs >= UPDATE_CHECK_INTERVAL_MS) {
+            AppUpdateChecker.fetchLatestRelease(BuildConfig.VERSION_NAME)
+                .onSuccess { info ->
+                    app.preferences.saveUpdateCheckResult(
+                        checkedAtMs = now,
+                        tag = info.tagName,
+                        apkUrl = info.apkDownloadUrl,
+                        pageUrl = info.releasePageUrl,
+                        notes = info.releaseNotes,
+                        sizeBytes = info.apkSizeBytes,
+                    )
+                }
+                .onFailure {
+                    // Wait until next launch/retry if offline; don't spam errors silently
+                }
+        }
+    }
 
     // Instant <500ms reaction to Wi-Fi switch, disconnect, or reconnect
     LaunchedEffect(linkState, isConfigured) {
@@ -371,6 +399,17 @@ private fun TendaF6Root(app: TendaF6App, settings: AppSettings) {
                                     },
                                     onShowMessage = ::showMessage,
                                 )
+                                MoreRoute.APP_UPDATE -> AppUpdateScreen(
+                                    app = app,
+                                    onBack = backToHub,
+                                    onShowMessage = ::showMessage,
+                                )
+                                MoreRoute.ABOUT -> AboutAppScreen(
+                                    app = app,
+                                    onBack = backToHub,
+                                    onOpenUpdates = { moreRoute = MoreRoute.APP_UPDATE },
+                                    onShowMessage = ::showMessage,
+                                )
                                 MoreRoute.HUB -> Unit
                             }
                         }
@@ -423,6 +462,7 @@ private fun TendaF6Root(app: TendaF6App, settings: AppSettings) {
                                         onNavigate = { moreRoute = it },
                                         onOpenRouterLogs = { selectedTab = MainTab.AUTO },
                                         onReconfigureRouter = { showSetupOverlay = true },
+                                        hasUpdateAvailable = hasUpdateAvailable,
                                         listState = moreHubListState,
                                     )
                                 }
@@ -442,6 +482,7 @@ private fun TendaF6Root(app: TendaF6App, settings: AppSettings) {
                 ) {
                     FloatingPillNavBar(
                         selectedTab = selectedTab,
+                        hasUpdateBadge = hasUpdateAvailable,
                         onSelect = { tab ->
                             selectedTab = tab
                             if (tab == MainTab.SETTINGS) moreRoute = MoreRoute.HUB
@@ -465,6 +506,7 @@ private fun TendaF6Root(app: TendaF6App, settings: AppSettings) {
 @Composable
 private fun FloatingPillNavBar(
     selectedTab: MainTab,
+    hasUpdateBadge: Boolean = false,
     onSelect: (MainTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -525,12 +567,23 @@ private fun FloatingPillNavBar(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    Icon(
-                        imageVector = tab.icon,
-                        contentDescription = tab.label,
-                        tint = fg,
-                        modifier = Modifier.size(20.dp),
-                    )
+                    Box {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = tab.label,
+                            tint = fg,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        if (tab == MainTab.SETTINGS && hasUpdateBadge) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(pastels.statusAlert),
+                            )
+                        }
+                    }
                     Text(
                         text = tab.label,
                         style = MaterialTheme.typography.labelSmall,

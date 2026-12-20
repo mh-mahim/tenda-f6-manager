@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.FamilyRestroom
 import androidx.compose.material.icons.outlined.Hub
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.Language
@@ -40,6 +41,7 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.outlined.WifiTethering
@@ -55,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.tendaf6.manager.ui.components.StatusPill
 import com.tendaf6.manager.ui.theme.AppPastels
 
 /** Every option opens ONLY its own dedicated screen — decoupled from router backend grouping. */
@@ -80,6 +83,8 @@ enum class MoreRoute {
     BACKUP_RESTORE,
     REBOOT_RESET,
     APP_SETTINGS,
+    APP_UPDATE,
+    ABOUT,
 }
 
 @Composable
@@ -87,6 +92,7 @@ fun MoreHubScreen(
     onNavigate: (MoreRoute) -> Unit,
     onOpenRouterLogs: () -> Unit,
     onReconfigureRouter: () -> Unit,
+    hasUpdateAvailable: Boolean = false,
     listState: LazyListState = rememberLazyListState(),
 ) {
     val pastels = AppPastels
@@ -228,6 +234,20 @@ fun MoreHubScreen(
                 SettingsListRow(Icons.Outlined.Router, pastels.peachCream, "Re-Run Router Setup", "Auto-detect gateway & wizard") {
                     onReconfigureRouter()
                 }
+                SettingsDivider()
+                SettingsListRow(
+                    icon = Icons.Outlined.SystemUpdate,
+                    iconBg = pastels.mintAqua,
+                    title = "Check for Updates",
+                    subtitle = if (hasUpdateAvailable) "New version available on GitHub" else "Auto-checks every 7 days",
+                    badgeText = if (hasUpdateAvailable) "New" else null,
+                ) {
+                    onNavigate(MoreRoute.APP_UPDATE)
+                }
+                SettingsDivider()
+                SettingsListRow(Icons.Outlined.Info, pastels.lavender, "About This App", "Version, GitHub, email & license") {
+                    onNavigate(MoreRoute.ABOUT)
+                }
             }
         }
 
@@ -319,6 +339,7 @@ private fun SettingsListRow(
     iconBg: Color,
     title: String,
     subtitle: String?,
+    badgeText: String? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -347,6 +368,11 @@ private fun SettingsListRow(
                 }
             }
         }
-        Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = AppPastels.slateLabel, modifier = Modifier.size(18.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (badgeText != null) {
+                StatusPill(badgeText, AppPastels.coral, AppPastels.onPastel)
+            }
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = AppPastels.slateLabel, modifier = Modifier.size(18.dp))
+        }
     }
 }

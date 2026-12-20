@@ -47,4 +47,14 @@ class V2EnginesTest {
         val open = QrCodeGenerator.buildWifiPayload("GuestWiFi", "", "none", hidden = true)
         assertEquals("WIFI:T:nopass;S:GuestWiFi;H:true;;", open)
     }
+
+    @Test
+    fun appUpdateChecker_comparesSemverProperly() {
+        assertEquals(true, AppUpdateChecker.isNewerVersion("v1.0.2", "1.0.1"))
+        assertEquals(true, AppUpdateChecker.isNewerVersion("v1.0.10", "1.0.2"))
+        assertEquals(true, AppUpdateChecker.isNewerVersion("v1.1.0", "1.0.9"))
+        assertEquals(false, AppUpdateChecker.isNewerVersion("v1.0.2", "1.0.2"))
+        assertEquals(false, AppUpdateChecker.isNewerVersion("v1.0.1", "1.0.2"))
+        assertEquals(false, AppUpdateChecker.isNewerVersion("invalid", "1.0.2"))
+    }
 }

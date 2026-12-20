@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -44,6 +45,12 @@ data class AppSettings(
     val autoSnapshotBeforeRisky: Boolean = true,
     val lastWanIp: String = "",
     val lastWanConnectTimeSec: Long = 0L,
+    val lastUpdateCheckMs: Long = 0L,
+    val latestReleaseTag: String = "",
+    val latestReleaseApkUrl: String = "",
+    val latestReleasePageUrl: String = "",
+    val latestReleaseNotes: String = "",
+    val latestReleaseSizeBytes: Long = 0L,
 )
 
 class AppPreferences(private val context: Context) {
@@ -67,6 +74,12 @@ class AppPreferences(private val context: Context) {
             autoSnapshotBeforeRisky = prefs[KEY_AUTO_SNAPSHOT] ?: true,
             lastWanIp = prefs[KEY_LAST_WAN_IP].orEmpty(),
             lastWanConnectTimeSec = prefs[KEY_LAST_WAN_UPTIME]?.toLong() ?: 0L,
+            lastUpdateCheckMs = prefs[KEY_LAST_UPDATE_CHECK_MS] ?: 0L,
+            latestReleaseTag = prefs[KEY_LATEST_TAG].orEmpty(),
+            latestReleaseApkUrl = prefs[KEY_LATEST_APK_URL].orEmpty(),
+            latestReleasePageUrl = prefs[KEY_LATEST_PAGE_URL].orEmpty(),
+            latestReleaseNotes = prefs[KEY_LATEST_NOTES].orEmpty(),
+            latestReleaseSizeBytes = prefs[KEY_LATEST_SIZE_BYTES] ?: 0L,
         )
     }
 
@@ -114,6 +127,28 @@ class AppPreferences(private val context: Context) {
         }
     }
 
+    suspend fun saveUpdateCheckResult(
+        checkedAtMs: Long,
+        tag: String,
+        apkUrl: String,
+        pageUrl: String,
+        notes: String,
+        sizeBytes: Long,
+    ) {
+        context.dataStore.edit {
+            it[KEY_LAST_UPDATE_CHECK_MS] = checkedAtMs
+            it[KEY_LATEST_TAG] = tag
+            it[KEY_LATEST_APK_URL] = apkUrl
+            it[KEY_LATEST_PAGE_URL] = pageUrl
+            it[KEY_LATEST_NOTES] = notes.take(4000)
+            it[KEY_LATEST_SIZE_BYTES] = sizeBytes
+        }
+    }
+
+    suspend fun markUpdateCheckAttempted(checkedAtMs: Long = System.currentTimeMillis()) {
+        context.dataStore.edit { it[KEY_LAST_UPDATE_CHECK_MS] = checkedAtMs }
+    }
+
     companion object {
         private val KEY_THEME = stringPreferencesKey("theme_mode")
         private val KEY_GUARD_MODE = stringPreferencesKey("guard_mode")
@@ -126,5 +161,11 @@ class AppPreferences(private val context: Context) {
         private val KEY_AUTO_SNAPSHOT = booleanPreferencesKey("auto_snapshot_risky")
         private val KEY_LAST_WAN_IP = stringPreferencesKey("last_wan_ip")
         private val KEY_LAST_WAN_UPTIME = intPreferencesKey("last_wan_uptime")
+        private val KEY_LAST_UPDATE_CHECK_MS = longPreferencesKey("last_update_check_ms")
+        private val KEY_LATEST_TAG = stringPreferencesKey("latest_release_tag")
+        private val KEY_LATEST_APK_URL = stringPreferencesKey("latest_release_apk_url")
+        private val KEY_LATEST_PAGE_URL = stringPreferencesKey("latest_release_page_url")
+        private val KEY_LATEST_NOTES = stringPreferencesKey("latest_release_notes")
+        private val KEY_LATEST_SIZE_BYTES = longPreferencesKey("latest_release_size_bytes")
     }
 }
