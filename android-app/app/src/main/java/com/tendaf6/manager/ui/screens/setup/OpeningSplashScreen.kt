@@ -137,15 +137,13 @@ fun OpeningSplashScreen(
                         spotColor = Color(0xFFED7020).copy(alpha = 0.14f),
                     ),
                 shape = RoundedCornerShape(34.dp),
-                color = Color.White,
+                color = Color(0xFFFE7200),
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.tenda_f6_logo),
                     contentDescription = "Tenda F6 Logo",
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(10.dp),
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
 
@@ -179,7 +177,7 @@ fun OpeningSplashScreen(
                         .width(96.dp)
                         .height(4.dp)
                         .clip(RoundedCornerShape(4.dp)),
-                    color = Color(0xFFFF6600),
+                    color = Color(0xFFFE7200),
                     trackColor = pastels.surfaceMuted,
                 )
             }

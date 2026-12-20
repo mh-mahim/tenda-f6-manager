@@ -116,14 +116,14 @@ fun AboutAppScreen(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(24.dp),
-                            color = Color.White,
+                            color = Color(0xFFFE7200),
                             modifier = Modifier.size(84.dp),
                         ) {
                             Image(
                                 painter = painterResource(id = R.drawable.tenda_f6_logo),
                                 contentDescription = "Tenda F6 Logo",
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize().padding(8.dp),
+                                modifier = Modifier.fillMaxSize(),
                             )
                         }
                         Text(
