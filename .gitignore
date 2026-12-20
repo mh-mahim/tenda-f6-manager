@@ -1,0 +1,28 @@
+# Signing & Secrets (NEVER commit these!)
+*.jks
+*.keystore
+keystore.properties
+local.properties
+.env
+.git-credentials
+
+# Android / Gradle build outputs
+**/build/
+**/.gradle/
+**/.kotlin/
+**/captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Security safeguards added by GitHub Manager
+*.log
