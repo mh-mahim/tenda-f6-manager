@@ -5,7 +5,7 @@
 
   <p>
     <a href="https://github.com/mh-mahim/tenda-f6-manager/releases/latest">
-      <img src="https://img.shields.io/github/v/release/mh-mahim/tenda-f6-manager?style=for-the-badge&color=FF6600&label=Download%20APK" alt="Latest Release" />
+      <img src="https://img.shields.io/github/v/release/mh-mahim/tenda-f6-manager?style=for-the-badge&color=FE7200&label=Download%20App" alt="Download App" />
     </a>
     <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8.0+" />
     <img src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin & Jetpack Compose" />
@@ -37,7 +37,15 @@
 
 ## ⬇️ Download & Quick Start (For Users)
 
-1. Go to [**Releases**](https://github.com/mh-mahim/tenda-f6-manager/releases/latest) and download **`Tenda-F6-Manager-v1.0.3.apk`**.
+<div align="center">
+  <a href="https://github.com/mh-mahim/tenda-f6-manager/releases/latest">
+    <img src="https://img.shields.io/badge/Download_App-Latest_Release_(APK)-FE7200?style=for-the-badge&logo=android&logoColor=white" alt="Download App" />
+  </a>
+</div>
+
+<br />
+
+1. Click [**Download App**](https://github.com/mh-mahim/tenda-f6-manager/releases/latest) above to open the latest GitHub Release and download the `.apk` file.
 2. Connect your phone to your **Tenda F6 Wi-Fi**.
 3. Open the APK and allow **Install unknown apps** if Android asks.
 4. Launch the app — it **auto-detects your router IP**, checks whether it's locked or freshly factory-reset, and connects securely!
